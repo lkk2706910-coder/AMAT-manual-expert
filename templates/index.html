@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AMAT 手冊檢索系統</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>📘 AMAT 手冊檢索系統</h1>
+    <p class="subtitle">
+      語意檢索 · collection：<code>{{ collection }}</code> ·
+      目前 <strong id="doc-count">{{ doc_count }}</strong> 段資料
+    </p>
+  </header>
+
+  <main>
+    <form id="search-form">
+      <input
+        type="text"
+        id="query"
+        name="q"
+        placeholder="輸入問題，例如：AX8407 ozone generator 故障模式"
+        autocomplete="off"
+        autofocus
+      >
+      <label class="topk">
+        回傳
+        <input type="number" id="topk" value="{{ default_top_k }}" min="1" max="20">
+        筆
+      </label>
+      <button type="submit">檢索</button>
+    </form>
+
+    <div id="status"></div>
+    <section id="results"></section>
+  </main>
+
+  <footer>
+    <p>純檢索模式 · 之後可在後端把結果餵給 LLM 產生答案</p>
+  </footer>
+
+  <script>
+    const form = document.getElementById("search-form");
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+
+    // 把相似度換成顏色（綠＝高、紅＝低）
+    function scoreColor(score) {
+      const hue = Math.round(score * 120); // 0=紅 120=綠
+      return `hsl(${hue}, 70%, 45%)`;
+    }
+
+    function escapeHtml(s) {
+      const div = document.createElement("div");
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = document.getElementById("query").value.trim();
+      const k = document.getElementById("topk").value;
+      if (!q) return;
+
+      statusEl.textContent = "檢索中…";
+      resultsEl.innerHTML = "";
+
+      try {
+        const resp = await fetch(`/api/search?q=${encodeURIComponent(q)}&k=${k}`);
+        const data = await resp.json();
+
+        if (data.error) {
+          statusEl.textContent = "⚠️ " + data.error;
+          return;
+        }
+        if (!data.results.length) {
+          statusEl.textContent = "找不到相關內容。";
+          return;
+        }
+
+        statusEl.textContent = `找到 ${data.results.length} 筆結果：`;
+        data.results.forEach((r, idx) => {
+          const card = document.createElement("article");
+          card.className = "card";
+          const pct = Math.round(r.score * 100);
+          card.innerHTML = `
+            <div class="card-head">
+              <span class="rank">#${idx + 1}</span>
+              <span class="source">📄 ${escapeHtml(r.source)}（第 ${r.chunk} 段）</span>
+              <span class="score" style="color:${scoreColor(r.score)}">
+                相似度 ${pct}%
+              </span>
+            </div>
+            <p class="text">${escapeHtml(r.text)}</p>
+          `;
+          resultsEl.appendChild(card);
+        });
+      } catch (err) {
+        statusEl.textContent = "⚠️ 請求失敗：" + err.message;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# 向量庫（本機產生，不進版控）
+my_kb/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+
+# 模型快取
+.cache/
+
+# 編輯器 / 系統
+.vscode/
+.idea/
+.DS_Store

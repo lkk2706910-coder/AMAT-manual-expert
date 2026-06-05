@@ -1,0 +1,12 @@
+# 向量資料庫
+chromadb>=0.5.0
+
+# Embedding 模型（bge-m3 支援中英文）
+sentence-transformers>=3.0.0
+
+# 多格式文件解析
+pypdf>=4.0.0          # PDF
+python-docx>=1.1.0    # Word .docx
+
+# Web 介面
+flask>=3.0.0
